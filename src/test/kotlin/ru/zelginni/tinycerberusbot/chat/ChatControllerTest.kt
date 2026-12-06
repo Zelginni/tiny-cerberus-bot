@@ -17,6 +17,8 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import ru.zelginni.tinycerberusbot.bot.BotState
 import ru.zelginni.tinycerberusbot.bot.SetBotStateRequest
 import ru.zelginni.tinycerberusbot.statistics.ForgetKnownChatMembersRequest
+import ru.zelginni.tinycerberusbot.statistics.MessageStatisticsService
+import ru.zelginni.tinycerberusbot.telegram.IncomingChatMessage
 import ru.zelginni.tinycerberusbot.telegram.gateway.TelegramKnownChatMember
 import ru.zelginni.tinycerberusbot.telegram.gateway.TelegramKnownChatMemberId
 import ru.zelginni.tinycerberusbot.telegram.gateway.TelegramKnownChatMemberRepository
@@ -49,6 +51,51 @@ class ChatControllerTest {
 
     @Autowired
     private lateinit var knownChatMemberRepository: TelegramKnownChatMemberRepository
+
+    @Autowired
+    private lateinit var messageStatisticsService: MessageStatisticsService
+
+    @Test
+    @WithMockUser
+    fun monthlyStatisticsUseUtcBoundariesAndChatSettings() {
+        val chatId = -777150L
+        chatRepository.saveAndFlush(
+            Chat(
+                telegramId = chatId.toString(),
+                statisticsEnabled = true,
+                fullStatisticsLimit = 1,
+                ignoredStatisticsMessageThreadIds = mutableSetOf(42),
+            )
+        )
+        val before = Instant.parse("2025-12-31T23:59:59Z")
+        val after = Instant.parse("2026-01-01T00:00:00Z")
+        val message = IncomingChatMessage(
+            chatId = chatId, userId = 1, messageId = 1, text = "test", sentAt = after,
+        )
+        messageStatisticsService.recordMessage(message)
+        messageStatisticsService.recordMessage(message.copy(messageId = 2, sentAt = before))
+        messageStatisticsService.recordMessage(message.copy(messageId = 3, messageThreadId = 42))
+        messageStatisticsService.recordMessage(message.copy(messageId = 4, automaticForward = true))
+        messageStatisticsService.recordMessage(message.copy(messageId = 5, userId = 2))
+        messageStatisticsService.recordMessage(message.copy(messageId = 6))
+
+        val url = "/admin/bot/statistics/chats/$chatId"
+        mockMvc.get("$url/top_month?month=2025-12").andExpect {
+            jsonPath("$[0].messageCount") { value(1) }
+        }
+        mockMvc.get("$url/top_month?month=2026-01").andExpect {
+            jsonPath("$.length()") { value(2) }
+            jsonPath("$[0].messageCount") { value(2) }
+        }
+        mockMvc.get("$url/stats_month?month=2026-01").andExpect {
+            jsonPath("$.length()") { value(1) }
+            jsonPath("$[0].messageCount") { value(2) }
+        }
+        mockMvc.get("$url/stats_month?month=2026-13").andExpect { status { isBadRequest() } }
+        val total = messageStatisticsService.getChatTop(chatId).first()
+        assertEquals(3L, total.messageCount)
+        assertEquals(after, total.lastMessageAt)
+    }
 
     @Test
     @WithMockUser

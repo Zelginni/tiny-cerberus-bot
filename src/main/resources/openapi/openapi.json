@@ -12,6 +12,102 @@
         }
     ],
     "paths": {
+        "/admin/bot/statistics/chats/{chatId}/top_month": {
+            "get": {
+                "tags": [
+                    "statistics-controller"
+                ],
+                "operationId": "getChatTopForMonth",
+                "parameters": [
+                    {
+                        "name": "chatId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    },
+                    {
+                        "name": "month",
+                        "in": "query",
+                        "required": false,
+                        "description": "Calendar month in UTC. Defaults to the current month.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$",
+                            "example": "2026-11"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Monthly statistics",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/TopChatMemberView"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid month"
+                    }
+                }
+            }
+        },
+        "/admin/bot/statistics/chats/{chatId}/stats_month": {
+            "get": {
+                "tags": [
+                    "statistics-controller"
+                ],
+                "operationId": "getChatStatisticsForMonth",
+                "parameters": [
+                    {
+                        "name": "chatId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "format": "int64"
+                        }
+                    },
+                    {
+                        "name": "month",
+                        "in": "query",
+                        "required": false,
+                        "description": "Calendar month in UTC. Defaults to the current month.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$",
+                            "example": "2026-11"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Monthly statistics",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "array",
+                                    "items": {
+                                        "$ref": "#/components/schemas/ChatMemberStatisticsView"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Invalid month"
+                    }
+                }
+            }
+        },
         "/admin/chat/{telegramId}/rules": {
             "parameters": [
                 {

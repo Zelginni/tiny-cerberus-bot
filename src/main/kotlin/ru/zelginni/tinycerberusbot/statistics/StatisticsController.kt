@@ -1,6 +1,9 @@
 package ru.zelginni.tinycerberusbot.statistics
 
 import org.slf4j.LoggerFactory
+import java.time.Clock
+import java.time.YearMonth
+import java.time.format.DateTimeParseException
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.DeleteMapping
@@ -25,6 +28,7 @@ class StatisticsController(
     private val fullChatStatisticsService: FullChatStatisticsService,
     private val warnStatisticsService: WarnStatisticsService,
     private val chatMemberRegistry: TelegramChatMemberRegistry,
+    private val clock: Clock,
 ) {
     @GetMapping("/chats/{chatId}")
     fun getChatStatistics(@PathVariable chatId: Long): List<ChatMemberStatisticsView> {
@@ -42,6 +46,29 @@ class StatisticsController(
     fun getChatTop(@PathVariable chatId: Long): List<TopChatMemberView> {
         logger.info("Admin API call get chat top chatId={}", chatId)
         return topChatMemberService.getTopMembers(chatId)
+    }
+
+    @GetMapping("/chats/{chatId}/top_month")
+    fun getChatTopForMonth(
+        @PathVariable chatId: Long,
+        @RequestParam(required = false) month: String?,
+    ): List<TopChatMemberView> = topChatMemberService.getTopMembers(chatId, resolveMonth(month))
+
+    @GetMapping("/chats/{chatId}/stats_month")
+    fun getChatStatisticsForMonth(
+        @PathVariable chatId: Long,
+        @RequestParam(required = false) month: String?,
+    ): List<ChatMemberStatisticsView> = fullChatStatisticsService.getLimitedStatistics(chatId, resolveMonth(month))
+
+    private fun resolveMonth(month: String?): YearMonth {
+        if (month == null) return YearMonth.now(clock)
+        try {
+            val parsed = YearMonth.parse(month)
+            if (month.length == 7 && parsed.year in 1..9999) return parsed
+        } catch (_: DateTimeParseException) {
+            // Report the same format error for invalid dates and invalid years.
+        }
+        throw ResponseStatusException(HttpStatus.BAD_REQUEST, "month must be a valid YYYY-MM")
     }
 
     @GetMapping("/chats/{chatId}/silent-members")

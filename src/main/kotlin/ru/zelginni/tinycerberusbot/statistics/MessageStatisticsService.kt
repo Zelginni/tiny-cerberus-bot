@@ -7,11 +7,13 @@ import org.springframework.transaction.annotation.Transactional
 import ru.zelginni.tinycerberusbot.chat.DEFAULT_FULL_STATISTICS_LIMIT
 import ru.zelginni.tinycerberusbot.telegram.IncomingChatMessage
 import java.time.Instant
+import java.time.YearMonth
 
 @Service
 class MessageStatisticsService(
     private val repository: MessageStatisticRepository,
     private val statisticsFeatureService: StatisticsFeatureService,
+    private val monthlyRepository: MonthlyMessageStatisticsRepository,
 ) {
     @Transactional
     fun recordMessage(message: IncomingChatMessage) {
@@ -24,28 +26,18 @@ class MessageStatisticsService(
             return
         }
 
-        val statistic = repository.findByChatIdAndUserId(message.chatId, message.userId)
-            ?: MessageStatistic(chatId = message.chatId, userId = message.userId)
-
-        statistic.messageCount += 1
-        statistic.lastMessageAt = message.sentAt
-        logger.debug(
-            "Incremented message counter chatId={} userId={} messageCount={}",
-            message.chatId,
-            message.userId,
-            statistic.messageCount,
-        )
-
-        repository.save(statistic)
+        monthlyRepository.increment(message)
     }
 
     @Transactional(readOnly = true)
-    fun getChatTop(chatId: Long, limit: Int = 20): List<MessageStatisticView> =
-        repository.findByChatIdOrderByMessageCountDesc(chatId, PageRequest.of(0, limit))
-            .map { it.toView() }
+    fun getChatTop(chatId: Long, limit: Int = 20, month: YearMonth? = null): List<MessageStatisticView> =
+        getChatStatistics(chatId, limit, month)
 
     @Transactional(readOnly = true)
-    fun getChatStatistics(chatId: Long, limit: Int): List<MessageStatisticView> {
+    fun getChatStatistics(chatId: Long, limit: Int, month: YearMonth? = null): List<MessageStatisticView> {
+        if (month != null) {
+            return monthlyRepository.find(chatId, month, limit.takeUnless { it == DEFAULT_FULL_STATISTICS_LIMIT })
+        }
         val statistics = if (limit == DEFAULT_FULL_STATISTICS_LIMIT) {
             repository.findByChatIdOrderByMessageCountDesc(chatId)
         } else {
