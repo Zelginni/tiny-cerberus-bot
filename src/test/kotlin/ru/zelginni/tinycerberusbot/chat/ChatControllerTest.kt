@@ -52,6 +52,29 @@ class ChatControllerTest {
 
     @Test
     @WithMockUser
+    fun editAndReadChatRules() {
+        val telegramId = "-777014"
+        chatRepository.saveAndFlush(Chat(telegramId = telegramId, rulesEnabled = true))
+        val url = "/admin/chat/$telegramId/rules"
+        mockMvc.get(url).andExpect { status { isNotFound() } }
+        for (text in listOf("First rules", "Updated rules")) {
+            mockMvc.put(url) {
+                contentType = MediaType.APPLICATION_JSON
+                content = objectMapper.writeValueAsString(mapOf("ruleset" to text))
+            }.andExpect { status { isNoContent() } }
+            mockMvc.get(url).andExpect { jsonPath("$.ruleset") { value(text) } }
+        }
+        for (invalid in listOf(" ", "a".repeat(3001))) {
+            mockMvc.put(url) {
+                contentType = MediaType.APPLICATION_JSON
+                content = objectMapper.writeValueAsString(mapOf("ruleset" to invalid))
+            }.andExpect { status { isBadRequest() } }
+        }
+        mockMvc.get(url).andExpect { jsonPath("$.ruleset") { value("Updated rules") } }
+    }
+
+    @Test
+    @WithMockUser
     fun createChat() {
         val chatName = "Web test chat"
         val telegramId = "-12321"

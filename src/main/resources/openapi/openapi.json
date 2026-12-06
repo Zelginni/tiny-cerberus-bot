@@ -12,6 +12,71 @@
         }
     ],
     "paths": {
+        "/admin/chat/{telegramId}/rules": {
+            "parameters": [
+                {
+                    "name": "telegramId",
+                    "in": "path",
+                    "required": true,
+                    "schema": {
+                        "type": "integer",
+                        "format": "int64"
+                    }
+                }
+            ],
+            "get": {
+                "operationId": "getChatRules",
+                "security": [
+                    {
+                        "basicAuth": []
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Chat rules",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ChatRulesDto"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "Chat rules unavailable"
+                    }
+                }
+            },
+            "put": {
+                "operationId": "updateChatRules",
+                "security": [
+                    {
+                        "basicAuth": []
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ChatRulesDto"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "Rules saved"
+                    },
+                    "400": {
+                        "description": "Invalid rules"
+                    },
+                    "404": {
+                        "description": "Chat unavailable or rules disabled"
+                    }
+                }
+            }
+        },
         "/admin/chat/warn-limit": {
             "put": {
                 "tags": [
@@ -855,6 +920,19 @@
     },
     "components": {
         "schemas": {
+            "ChatRulesDto": {
+                "type": "object",
+                "required": [
+                    "ruleset"
+                ],
+                "properties": {
+                    "ruleset": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 3000
+                    }
+                }
+            },
             "IgnoredStatisticsTopicsRequest": {
                 "type": "object",
                 "properties": {

@@ -1,8 +1,7 @@
 package ru.zelginni.tinycerberusbot.telegram.command
 
 import org.springframework.stereotype.Component
-import org.telegram.telegrambots.meta.api.objects.message.Message
-import ru.zelginni.tinycerberusbot.chat.ChatService
+import ru.zelginni.tinycerberusbot.rules.InvalidRules
 import ru.zelginni.tinycerberusbot.rules.RulesService
 import ru.zelginni.tinycerberusbot.telegram.gateway.TelegramChatMemberService
 import ru.zelginni.tinycerberusbot.telegram.gateway.TelegramCommandSender
@@ -11,30 +10,23 @@ import ru.zelginni.tinycerberusbot.telegram.gateway.TelegramCommandSender
 class AddRulesCommandHandler(
     telegramCommandSender: TelegramCommandSender,
     chatMemberService: TelegramChatMemberService,
-    private val chatService: ChatService,
     private val rulesService: RulesService,
 ) : AbstractCommandHandler(telegramCommandSender, chatMemberService) {
 
     override val commandName = "addrules"
 
     override fun handleCommand(command: ChatCommand) {
-        val chat = chatService.getEnabledChatByTelegramId(command.chatId.toString())
-        if (chat == null || chat.rulesEnabled == false) {
+        val chat = rulesService.getChatWithRulesEnabled(command.chatId)
+        if (chat == null) {
             reply(command, "Аид запретил мне оперировать правилами в этом чате.")
             return
         }
 
-        val text = command.arguments
-        if (text.isNullOrBlank()) {
-            reply(command, "Правила не могут быть без текста.")
-            return
+        try {
+            rulesService.addRules(chat, command.arguments)
+        } catch (e: InvalidRules) {
+            return reply(command, e.message!!)
         }
-        if (text.length > 3000) {
-            reply(command, "Объем правил не может превышать 3000 символов.")
-            return
-        }
-
-        rulesService.addRules(chat, text)
         reply(command, "Правила чата обновлены.")
     }
 }
