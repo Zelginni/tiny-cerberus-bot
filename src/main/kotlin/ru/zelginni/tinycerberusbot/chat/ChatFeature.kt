@@ -45,6 +45,11 @@ enum class ChatFeature(val displayName: String) {
 
         override fun isEnabled(chat: Chat): Boolean = chat.statisticsEnabled == true
     },
+    INDIVIDUAL_GREETING("Отправлять приветствие индивидуально") {
+        override fun enable(chat: Chat) { chat.individualGreeting = true }
+        override fun disable(chat: Chat) { chat.individualGreeting = false }
+        override fun isEnabled(chat: Chat) = chat.individualGreeting
+    },
     PYTHIA("Предсказания") {
         override fun enable(chat: Chat) {
             chat.pythiaEnabled = true

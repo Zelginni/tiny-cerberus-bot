@@ -980,6 +980,9 @@
                     "statisticsEnabled": {
                         "type": "boolean"
                     },
+                    "individualGreeting": {
+                        "type": "boolean"
+                    },
                     "pythiaEnabled": {
                         "type": "boolean"
                     },

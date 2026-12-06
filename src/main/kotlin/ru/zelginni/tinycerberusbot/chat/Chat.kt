@@ -25,6 +25,8 @@ data class Chat(
     var rulesEnabled: Boolean? = false,
     @Column(name = "statistics_enabled")
     var statisticsEnabled: Boolean? = false,
+    @Column(name = "individual_greeting", nullable = false)
+    var individualGreeting: Boolean = false,
     @Column(name = "pythia_enabled")
     var pythiaEnabled: Boolean? = false,
     @Column(nullable = false)

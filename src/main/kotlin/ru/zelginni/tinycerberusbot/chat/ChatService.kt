@@ -66,7 +66,7 @@ class ChatService(
         return chatRepository.findByTelegramIdAndEnabledTrue(telegramId)
     }
 
-    @CacheEvict(ALL_CHAT_CACHE, CHAT_CACHE)
+    @CacheEvict(value = [ALL_CHAT_CACHE, CHAT_CACHE], allEntries = true)
     fun cleanCache() {}
 }
 

@@ -9,7 +9,7 @@ plugins {
 }
 
 group = "ru.zelginni"
-version = "1.3.0"
+version = "1.4.0"
 
 repositories {
 	mavenCentral()
@@ -32,8 +32,9 @@ dependencies {
 
 	implementation("org.springdoc:springdoc-openapi-ui:1.6.12")
 
-	implementation("org.telegram:telegrambots-springboot-longpolling-starter:9.4.0")
-	implementation("org.telegram:telegrambots-client:9.4.0")
+	val telegramBotsVersion = "10.3.0"
+	implementation("org.telegram:telegrambots-springboot-longpolling-starter:$telegramBotsVersion")
+	implementation("org.telegram:telegrambots-client:$telegramBotsVersion")
 	implementation("org.apache.commons:commons-collections4:4.4")
 
 	implementation("org.flywaydb:flyway-core")

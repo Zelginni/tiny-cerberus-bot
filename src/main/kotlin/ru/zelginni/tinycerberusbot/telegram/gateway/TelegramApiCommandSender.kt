@@ -9,6 +9,7 @@ import org.telegram.telegrambots.meta.api.methods.pinnedmessages.PinChatMessage
 import org.telegram.telegrambots.meta.api.methods.pinnedmessages.UnpinChatMessage
 import org.telegram.telegrambots.meta.api.methods.send.SendMessage
 import org.telegram.telegrambots.meta.api.objects.chatmember.ChatMember
+import org.telegram.telegrambots.meta.api.objects.ephemeral.EphemeralMessageParameters
 import org.telegram.telegrambots.meta.api.objects.message.Message
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException
 import org.telegram.telegrambots.meta.generics.TelegramClient
@@ -18,6 +19,14 @@ import java.io.Serializable
 class TelegramApiCommandSender(
     private val telegramClient: TelegramClient,
 ) : TelegramCommandSender {
+    override fun sendEphemeralMessage(chatId: Long, userId: Long, text: String, messageThreadId: Int?) {
+        val message = SendMessage(chatId.toString(), text)
+        message.ephemeralMessageParameters = EphemeralMessageParameters.builder().receiverUserId(userId).build()
+        message.messageThreadId = messageThreadId
+        message.enableHtml(true)
+        execute(message)
+    }
+
     override fun sendMessage(chatId: Long, text: String, messageThreadId: Int?) {
         execute(SendMessage(chatId.toString(), text).withMessageThread(messageThreadId))
     }
